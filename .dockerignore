@@ -1,0 +1,12 @@
+.git
+.venv
+.idea
+.vscode
+.ruff_cache
+.agents
+.aws
+.codex
+.env
+.env.*
+**/__pycache__
+**/*.pyc
