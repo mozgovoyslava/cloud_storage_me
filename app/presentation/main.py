@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from presentation.config import load_config
 from presentation.di.container import build_container
+from presentation.http.exception_handlers import setup_exception_handlers
 from presentation.http.v1.router import router as v1_router
 
 
@@ -28,6 +29,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     setup_dishka(container=container, app=app)
+    setup_exception_handlers(app)
     app.include_router(v1_router, prefix="/api")
     return app
 

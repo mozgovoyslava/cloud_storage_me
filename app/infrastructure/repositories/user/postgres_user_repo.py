@@ -2,8 +2,10 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from application.exceptions.auth.register_user import EmailAlreadyRegisteredError
 from domain.user.entities.user import User
 from domain.user.interfaces.user_repo import UserRepo
 from domain.user.value_objects import Email
@@ -17,7 +19,13 @@ class PostgresUserRepo(UserRepo):
 
     async def add(self, user: User) -> None:
         self.session.add(UserMapper.to_orm(user))
-        await self.session.flush()
+
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if getattr(exc.driver_exception, "constraint_name", None) == "uq_users_email":
+                raise EmailAlreadyRegisteredError() from exc
+            raise
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         model = await self.session.get(UserORM, user_id)
