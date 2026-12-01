@@ -1,8 +1,9 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from application.exceptions.auth.login import InvalidCredentialsError
-from application.exceptions.auth.register_user import EmailAlreadyRegisteredError
+from application.auth.exceptions.login import InvalidCredentialsError
+from application.auth.exceptions.register_user import EmailAlreadyRegisteredError
+from application.auth.exceptions.session import AuthenticationRequiredError
 from domain.auth.exceptions import InvalidPasswordError
 from domain.common.exceptions import AppError
 from domain.user.exceptions import InvalidEmailError
@@ -18,3 +19,4 @@ def setup_exception_handlers(app: FastAPI) -> None:
     register(InvalidPasswordError, status.HTTP_422_UNPROCESSABLE_CONTENT)
     register(EmailAlreadyRegisteredError, status.HTTP_409_CONFLICT)
     register(InvalidCredentialsError, status.HTTP_401_UNAUTHORIZED)
+    register(AuthenticationRequiredError, status.HTTP_401_UNAUTHORIZED)

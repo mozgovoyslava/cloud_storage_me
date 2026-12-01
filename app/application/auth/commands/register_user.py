@@ -2,9 +2,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
-from application.commands.base import BaseCommand, CommandHandler
-from application.interfaces.password_hasher import PasswordHasher
-from application.interfaces.uow import UnitOfWork
+from application.common.commands.base import BaseCommand, CommandHandler
+from application.auth.interfaces.password_hasher import PasswordHasher
+from application.common.interfaces.uow import UnitOfWork
 from domain.auth.entities.password_credential import PasswordCredential
 from domain.auth.password_policy import validate_new_password
 from domain.user.entities.user import User
@@ -27,7 +27,7 @@ class RegisterUserCommandHandler(CommandHandler[RegisterUserCommand, UUID]):
         validate_new_password(command.password)
         password_hash = await self.password_hasher.hash(command.password)
 
-        user = User(email=email, created_at=datetime.now(UTC))
+        user = User.register(email=email, now=datetime.now(UTC))
         credential = PasswordCredential(
             user_id=user.id,
             password_hash=password_hash,

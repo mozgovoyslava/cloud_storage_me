@@ -1,6 +1,6 @@
 from typing import Any
 
-from application.queries.base import BaseQuery, QueryHandler
+from application.common.queries.base import BaseQuery, QueryHandler
 
 
 class QueryBus:

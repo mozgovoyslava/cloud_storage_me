@@ -1,17 +1,14 @@
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
-from hashlib import sha256
+from datetime import UTC, datetime
 from secrets import token_urlsafe
 
-from application.commands.base import BaseCommand, CommandHandler
-from application.exceptions.auth.login import InvalidCredentialsError
-from application.interfaces.password_hasher import PasswordHasher
-from application.interfaces.uow import UnitOfWork
+from application.common.commands.base import BaseCommand, CommandHandler
+from application.auth.exceptions.login import InvalidCredentialsError
+from application.auth.interfaces.password_hasher import PasswordHasher
+from application.common.interfaces.uow import UnitOfWork
+from application.auth.session import hash_session_token
 from domain.auth.entities.user_session import UserSession
 from domain.user.value_objects import Email
-
-
-SESSION_LIFETIME = timedelta(hours=24)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -49,12 +46,10 @@ class LoginCommandHandler(CommandHandler[LoginCommand, LoginResult]):
                 raise InvalidCredentialsError()
 
             token = token_urlsafe(32)
-            now = datetime.now(UTC)
-            session = UserSession(
+            session = UserSession.create(
                 user_id=credential.user_id,
-                token_hash=sha256(token.encode("ascii")).hexdigest(),
-                created_at=now,
-                expires_at=now + SESSION_LIFETIME,
+                token_hash=hash_session_token(token),
+                now=datetime.now(UTC),
             )
             await uow.sessions.add(session)
             await uow.commit()

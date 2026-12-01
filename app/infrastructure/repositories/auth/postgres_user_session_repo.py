@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,24 +25,22 @@ class PostgresUserSessionRepo(UserSessionRepo):
         statement = select(UserSessionORM).where(
             UserSessionORM.token_hash == token_hash,
         )
-
         model = await self.session.scalar(statement)
 
-        return (
-            UserSessionMapper.to_domain(model)
-            if model is not None
-            else None
-        )
+        return UserSessionMapper.to_domain(model) if model is not None else None
 
-    async def update(self, session: UserSession) -> None:
+    async def revoke_by_token_hash(
+        self,
+        token_hash: str,
+        revoked_at: datetime,
+    ) -> None:
         statement = (
             update(UserSessionORM)
-            .where(UserSessionORM.id == session.id)
-            .values(revoked_at=session.revoked_at)
-            .returning(UserSessionORM.id)
+            .where(
+                UserSessionORM.token_hash == token_hash,
+                UserSessionORM.revoked_at.is_(None),
+                UserSessionORM.expires_at > revoked_at,
+            )
+            .values(revoked_at=revoked_at)
         )
-
-        updated_id = await self.session.scalar(statement)
-
-        if updated_id is None:
-            raise LookupError(f"Сессия {session.id} не найдена")
+        await self.session.execute(statement)

@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import Any
 
-from application.events.base import EventHandler
+from application.common.events.base import EventHandler
 from domain.common.event import Event
 
 

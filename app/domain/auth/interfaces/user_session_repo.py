@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Protocol
 
 from domain.auth.entities.user_session import UserSession
@@ -13,5 +14,9 @@ class UserSessionRepo(Protocol):
     ) -> UserSession | None:
         ...
 
-    async def update(self, session: UserSession) -> None:
+    async def revoke_by_token_hash(
+        self,
+        token_hash: str,
+        revoked_at: datetime,
+    ) -> None:
         ...

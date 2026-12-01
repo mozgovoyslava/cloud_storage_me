@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 
 from dishka import Provider, Scope, provide
 
-from application.interfaces.uow import UnitOfWork
+from application.common.interfaces.uow import UnitOfWork
 from infrastructure.postgresql.postgres_db import PostgresDB
 from infrastructure.postgresql.uow import PostgresUoW
 from presentation.config import Config

@@ -1,6 +1,6 @@
 from typing import Any
 
-from application.commands.base import BaseCommand, CommandHandler
+from application.common.commands.base import BaseCommand, CommandHandler
 
 
 class CommandBus:

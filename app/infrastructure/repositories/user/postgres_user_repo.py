@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from application.exceptions.auth.register_user import EmailAlreadyRegisteredError
+from application.auth.exceptions.register_user import EmailAlreadyRegisteredError
 from domain.user.entities.user import User
 from domain.user.interfaces.user_repo import UserRepo
 from domain.user.value_objects import Email

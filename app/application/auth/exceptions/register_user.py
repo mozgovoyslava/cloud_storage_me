@@ -1,4 +1,4 @@
-from application.exceptions.base import ApplicationError
+from application.common.exceptions.base import ApplicationError
 
 
 class EmailAlreadyRegisteredError(ApplicationError):
