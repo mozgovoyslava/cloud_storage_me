@@ -197,6 +197,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "anyio" },
     { name = "ipython" },
     { name = "pytest" },
 ]
@@ -215,6 +216,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "anyio", specifier = ">=4.16.0" },
     { name = "ipython", specifier = ">=9.19.1" },
     { name = "pytest", specifier = ">=9.2.0" },
 ]

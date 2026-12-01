@@ -16,11 +16,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "anyio>=4.16.0",
     "ipython>=9.19.1",
     "pytest>=9.2.0",
 ]
 
 [tool.pytest.ini_options]
+anyio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["app"]
 addopts = "--import-mode=importlib"
