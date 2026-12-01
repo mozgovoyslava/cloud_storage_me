@@ -10,6 +10,11 @@ class Config(BaseSettings):
     reload: bool = Field(default=False, validation_alias="HTTP_RELOAD")
     database_url: str = Field(validation_alias="DATABASE_URL", repr=False)
 
+    session_cookie_secure: bool = Field(
+        default=True,
+        validation_alias="SESSION_COOKIE_SECURE",
+    )
+
 
 def load_config() -> Config:
     return Config.model_validate({})

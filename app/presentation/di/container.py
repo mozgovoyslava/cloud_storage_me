@@ -10,6 +10,7 @@ def build_container(config: Config | None = None) -> AsyncContainer:
         config = load_config()
 
     return make_async_container(
-        PersistenceProvider(config.database_url),
+        PersistenceProvider(),
         DispatchingProvider(),
+        context={Config: config},
     )

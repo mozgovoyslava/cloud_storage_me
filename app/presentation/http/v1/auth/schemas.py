@@ -10,3 +10,8 @@ class RegisterUserRequest(BaseModel):
 
 class RegisterUserResponse(BaseModel):
     user_id: UUID
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: SecretStr
