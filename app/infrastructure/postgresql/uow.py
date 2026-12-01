@@ -5,10 +5,10 @@ from typing import Self
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from application.common.interfaces.uow import UnitOfWork
-from infrastructure.repositories.auth.postgres_password_credential_repo import PostgresPasswordCredentialRepo
-from infrastructure.repositories.auth.postgres_user_session_repo import PostgresUserSessionRepo
-from infrastructure.repositories.user.postgres_email_verification_repo import PostgresEmailVerificationRepo
-from infrastructure.repositories.user.postgres_user_repo import PostgresUserRepo
+from infrastructure.postgresql.repositories.auth.postgres_password_credential_repo import PostgresPasswordCredentialRepo
+from infrastructure.postgresql.repositories.auth.postgres_user_session_repo import PostgresUserSessionRepo
+from infrastructure.postgresql.repositories.user.postgres_email_verification_repo import PostgresEmailVerificationRepo
+from infrastructure.postgresql.repositories.user.postgres_user_repo import PostgresUserRepo
 
 
 @dataclass(eq=False, kw_only=True)
