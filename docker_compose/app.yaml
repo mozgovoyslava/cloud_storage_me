@@ -5,8 +5,8 @@ services:
       dockerfile: Dockerfile
     container_name: main-app
     ports:
-      - "${API_PORT}:8000"
-    command: "..."
+      - "${API_PORT}:${HTTP_PORT:-8000}"
+    command: "python -m presentation.main"
     env_file:
       - ../.env
     volumes:
