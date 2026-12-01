@@ -35,12 +35,7 @@ class LoginCommandHandler(CommandHandler[LoginCommand, LoginResult]):
         email = Email(command.email)
 
         async with self.uow as uow:
-            user = await uow.users.get_by_email(email)
-            credential = (
-                await uow.password_credentials.get_by_user_id(user.id)
-                if user is not None
-                else None
-            )
+            credential = await uow.password_credentials.get_by_email(email)
 
             if credential is None:
                 # Сохраняем сопоставимую стоимость проверки для неизвестного email.

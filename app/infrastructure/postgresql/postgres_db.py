@@ -1,6 +1,3 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -22,16 +19,3 @@ class PostgresDB:
                 expire_on_commit=False,
             )
         )
-
-
-@asynccontextmanager
-async def init_postgres(
-    db_url: str,
-    echo: bool = False,
-) -> AsyncIterator[PostgresDB]:
-    db = PostgresDB(db_url, echo=echo)
-
-    try:
-        yield db
-    finally:
-        await db.engine.dispose()

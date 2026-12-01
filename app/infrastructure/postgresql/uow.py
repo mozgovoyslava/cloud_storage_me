@@ -61,9 +61,6 @@ class PostgresUoW(UnitOfWork):
     async def commit(self) -> None:
         await self._get_session().commit()
 
-    async def rollback(self) -> None:
-        await self._get_session().rollback()
-
     def _get_session(self) -> AsyncSession:
         if self._session is None:
             raise RuntimeError(

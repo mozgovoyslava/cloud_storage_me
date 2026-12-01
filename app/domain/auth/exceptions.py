@@ -13,6 +13,4 @@ class InvalidPasswordError(DomainError):
 
 
 class InvalidPasswordHashError(DomainError):
-    @property
-    def title(self) -> str:
-        return "Хеш пароля должен быть непустой строкой"
+    title = "Хеш пароля должен быть непустой строкой"

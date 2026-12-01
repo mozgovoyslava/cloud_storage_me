@@ -7,7 +7,6 @@ from application.commands.auth.register_user import (
 )
 from application.commands.command_bus import CommandBus
 from application.interfaces.password_hasher import PasswordHasher
-from application.queries.query_bus import QueryBus
 from infrastructure.auth.argon2_password_hasher import Argon2PasswordHasher
 
 
@@ -21,7 +20,6 @@ class DispatchingProvider(Provider):
     )
     register_user_handler = provide(RegisterUserCommandHandler)
     login_handler = provide(LoginCommandHandler)
-    query_bus = provide(QueryBus)
 
     @provide
     def command_bus(
