@@ -3,7 +3,9 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from application.common.pagination import Page, PaginationParams
 from application.storage_connection.dto import StorageConnectionSummary
+from application.storage_connection.filters import StorageConnectionFilters
 from domain.storage_connection.enums import ConnectionStatus, ProviderType
 
 
@@ -32,7 +34,13 @@ class StorageConnectionRepo(Protocol):
     ) -> StorageConnectionRecord | None:
         ...
 
-    async def list_by_user_id(self, user_id: UUID) -> list[StorageConnectionSummary]:
+    async def list_by_user_id(
+        self,
+        user_id: UUID,
+        *,
+        filters: StorageConnectionFilters,
+        pagination: PaginationParams,
+    ) -> Page[StorageConnectionSummary]:
         ...
 
     async def update(self, connection: StorageConnectionRecord) -> None:

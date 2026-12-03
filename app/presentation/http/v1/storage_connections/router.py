@@ -3,12 +3,13 @@ from typing import Annotated
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BeforeValidator
 
 from application.auth.exceptions.session import AuthenticationRequiredError
 from application.auth.session import hash_session_token
 from application.common.commands.command_bus import CommandBus
+from application.common.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, PaginationParams
 from application.common.queries.query_bus import QueryBus
 from application.storage_connection.commands.complete_authorization import (
     CompleteStorageAuthorizationCommand,
@@ -17,11 +18,12 @@ from application.storage_connection.commands.disconnect import DisconnectStorage
 from application.storage_connection.commands.start_connection import StartStorageConnectionCommand
 from application.storage_connection.dto import StorageConnectionSummary
 from application.storage_connection.exceptions import InvalidStorageAuthorizationAttemptError
+from application.storage_connection.filters import StorageConnectionFilters
 from application.storage_connection.quries.list_connections import ListStorageConnectionsQuery
-from domain.storage_connection.enums import ProviderType
+from domain.storage_connection.enums import ConnectionStatus, ProviderType
 from presentation.config import Config
 from presentation.http.auth import AuthenticatedUser, session_cookie
-from presentation.http.responses import ErrorResponse, SuccessResponse
+from presentation.http.responses import ErrorResponse, PaginatedResponse, Pagination, SuccessResponse
 from presentation.http.v1.storage_connections.oauth_attempt_cookie import (
     delete_oauth_attempt_cookie,
     read_oauth_attempt_cookie,
@@ -62,16 +64,36 @@ CallbackProvider = Annotated[ProviderType, BeforeValidator(_callback_provider)]
 @router.get(
     "/storage-connections",
     summary="Получить список подключений",
-    responses={401: {"model": ErrorResponse, "description": "Необходимо войти в аккаунт"}},
+    responses={
+        401: {"model": ErrorResponse, "description": "Необходимо войти в аккаунт"},
+        422: {"model": ErrorResponse},
+    },
 )
 async def list_storage_connections(
     response: Response,
     user: AuthenticatedUser,
     query_bus: FromDishka[QueryBus],
-) -> SuccessResponse[list[StorageConnectionSummary]]:
-    connections = await query_bus.ask(ListStorageConnectionsQuery(user_id=user.id))
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
+    provider: ProviderType | None = None,
+    connection_status: Annotated[ConnectionStatus | None, Query(alias="status")] = None,
+) -> PaginatedResponse[StorageConnectionSummary]:
+    page = await query_bus.ask(
+        ListStorageConnectionsQuery(
+            user_id=user.id,
+            filters=StorageConnectionFilters(provider=provider, status=connection_status),
+            pagination=PaginationParams(offset=offset, limit=limit),
+        ),
+    )
     response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse[list[StorageConnectionSummary]](result=connections)
+    return PaginatedResponse[StorageConnectionSummary](
+        result=page.items,
+        pagination=Pagination(
+            offset=page.pagination.offset,
+            limit=page.pagination.limit,
+            total=page.total,
+        ),
+    )
 
 
 @router.delete(
