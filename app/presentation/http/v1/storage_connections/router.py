@@ -11,16 +11,16 @@ from application.auth.session import hash_session_token
 from application.common.commands.command_bus import CommandBus
 from application.common.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, PaginationParams
 from application.common.queries.query_bus import QueryBus
-from application.storage_connection.commands.complete_authorization import (
+from application.cloud_storage.commands.complete_authorization import (
     CompleteStorageAuthorizationCommand,
 )
-from application.storage_connection.commands.disconnect import DisconnectStorageConnectionCommand
-from application.storage_connection.commands.start_connection import StartStorageConnectionCommand
-from application.storage_connection.dto import StorageConnectionSummary
-from application.storage_connection.exceptions import InvalidStorageAuthorizationAttemptError
-from application.storage_connection.filters import StorageConnectionFilters
-from application.storage_connection.quries.list_connections import ListStorageConnectionsQuery
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
+from application.cloud_storage.commands.disconnect import DisconnectStorageConnectionCommand
+from application.cloud_storage.commands.start_connection import StartStorageConnectionCommand
+from application.cloud_storage.dto import StorageConnectionSummary
+from application.cloud_storage.exceptions import InvalidStorageAuthorizationAttemptError
+from application.cloud_storage.filters import StorageConnectionFilters
+from application.cloud_storage.queries.list_connections import ListStorageConnectionsQuery
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 from presentation.config import Config
 from presentation.http.auth import AuthenticatedUser, session_cookie
 from presentation.http.responses import ErrorResponse, PaginatedResponse, Pagination, SuccessResponse

@@ -4,10 +4,10 @@ from hmac import compare_digest
 from secrets import token_urlsafe
 from uuid import UUID
 
-from application.storage_connection.exceptions import (
+from application.cloud_storage.exceptions import (
     InvalidStorageAuthorizationAttemptError,
 )
-from domain.storage_connection.enums import ProviderType
+from domain.cloud_storage.enums import ProviderType
 
 
 AUTHORIZATION_ATTEMPT_LIFETIME = timedelta(minutes=10)

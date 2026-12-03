@@ -4,13 +4,13 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from application.common.commands.base import BaseCommand, CommandHandler
-from application.storage_connection.dto import StartStorageConnectionResult
-from application.storage_connection.exceptions import StorageProviderUnavailableError
-from application.storage_connection.interfaces.storage_oauth_provider import (
+from application.cloud_storage.dto import StartStorageConnectionResult
+from application.cloud_storage.exceptions import StorageProviderUnavailableError
+from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
-from application.storage_connection.oauth.attempt import StorageAuthorizationAttempt
-from domain.storage_connection.enums import ProviderType
+from application.cloud_storage.oauth_attempt import StorageAuthorizationAttempt
+from domain.cloud_storage.enums import ProviderType
 
 
 @dataclass(frozen=True, kw_only=True)

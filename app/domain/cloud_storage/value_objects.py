@@ -1,8 +1,13 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from domain.cloud_storage.exceptions import (
+    InvalidFileNameError,
+    InvalidFileRefError,
+    InvalidFileSizeError,
+    InvalidStorageCredentialsError,
+)
 from domain.common.value_object import ValueObject
-from domain.storage_connection.exceptions import InvalidStorageCredentialsError
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -35,3 +40,24 @@ class StorageCredentials(ValueObject[StorageCredentialsData]):
             or data.expires_at.utcoffset() is None
         ):
             raise InvalidStorageCredentialsError()
+
+
+@dataclass(frozen=True)
+class FileRef(ValueObject[str]):
+    def _validate(self) -> None:
+        if not isinstance(self.value, str) or not self.value.strip():
+            raise InvalidFileRefError()
+
+
+@dataclass(frozen=True)
+class FileName(ValueObject[str]):
+    def _validate(self) -> None:
+        if not isinstance(self.value, str) or not self.value:
+            raise InvalidFileNameError()
+
+
+@dataclass(frozen=True)
+class FileSize(ValueObject[int]):
+    def _validate(self) -> None:
+        if type(self.value) is not int or self.value < 0:
+            raise InvalidFileSizeError()

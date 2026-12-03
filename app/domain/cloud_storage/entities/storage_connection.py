@@ -3,13 +3,13 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID, uuid7
 
-from domain.common.entity import Entity
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
-from domain.storage_connection.exceptions import (
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
+from domain.cloud_storage.exceptions import (
     InvalidExternalAccountIdError,
     StorageConnectionAccountMismatchError,
 )
-from domain.storage_connection.value_objects import StorageCredentials
+from domain.cloud_storage.value_objects import StorageCredentials
+from domain.common.entity import Entity
 
 
 @dataclass(kw_only=True)

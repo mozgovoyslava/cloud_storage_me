@@ -6,20 +6,20 @@ from uuid import UUID
 from application.common.commands.base import BaseCommand, CommandHandler
 from application.common.interfaces.cipher import Cipher
 from application.common.interfaces.uow import UnitOfWork
-from application.storage_connection.exceptions import (
+from application.cloud_storage.exceptions import (
     InvalidStorageAuthorizationAttemptError,
     StorageProviderUnavailableError,
 )
-from application.storage_connection.interfaces.storage_connection_repo import (
+from application.cloud_storage.interfaces.storage_connection_repo import (
     StorageConnectionRecord,
 )
-from application.storage_connection.interfaces.storage_oauth_provider import (
+from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
-from application.storage_connection.oauth.attempt import StorageAuthorizationAttempt
-from domain.storage_connection.entity import StorageConnection
-from domain.storage_connection.enums import ProviderType
-from domain.storage_connection.value_objects import (
+from application.cloud_storage.oauth_attempt import StorageAuthorizationAttempt
+from domain.cloud_storage.entities.storage_connection import StorageConnection
+from domain.cloud_storage.enums import ProviderType
+from domain.cloud_storage.value_objects import (
     StorageCredentials,
     StorageCredentialsData,
 )

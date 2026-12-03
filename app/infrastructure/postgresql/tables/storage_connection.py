@@ -5,7 +5,7 @@ from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 from infrastructure.postgresql.tables.base import BaseORM
 
 

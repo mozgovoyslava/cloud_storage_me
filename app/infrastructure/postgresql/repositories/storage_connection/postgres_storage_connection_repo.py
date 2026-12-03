@@ -5,9 +5,9 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from application.common.pagination import Page, PaginationParams
-from application.storage_connection.dto import StorageConnectionSummary
-from application.storage_connection.filters import StorageConnectionFilters
-from application.storage_connection.interfaces.storage_connection_repo import (
+from application.cloud_storage.dto import StorageConnectionSummary
+from application.cloud_storage.filters import StorageConnectionFilters
+from application.cloud_storage.interfaces.storage_connection_repo import (
     StorageConnectionRecord,
     StorageConnectionRepo,
 )

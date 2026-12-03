@@ -4,9 +4,9 @@ from typing import Protocol
 from uuid import UUID
 
 from application.common.pagination import Page, PaginationParams
-from application.storage_connection.dto import StorageConnectionSummary
-from application.storage_connection.filters import StorageConnectionFilters
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
+from application.cloud_storage.dto import StorageConnectionSummary
+from application.cloud_storage.filters import StorageConnectionFilters
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 
 
 @dataclass(frozen=True, kw_only=True)

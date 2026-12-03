@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 
 
 @dataclass(frozen=True, kw_only=True)

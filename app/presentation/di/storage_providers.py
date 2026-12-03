@@ -3,12 +3,12 @@ from collections.abc import Mapping
 from dishka import Provider, Scope, provide
 from pydantic import SecretStr
 
-from application.storage_connection.interfaces.storage_oauth_provider import (
+from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
-from domain.storage_connection.enums import ProviderType
-from infrastructure.storage_providers.google_drive import GoogleDriveProvider
-from infrastructure.storage_providers.yandex_disk import YandexDiskProvider
+from domain.cloud_storage.enums import ProviderType
+from infrastructure.cloud_storage.google_drive import GoogleDriveProvider
+from infrastructure.cloud_storage.yandex_disk import YandexDiskProvider
 from presentation.config import Config
 
 

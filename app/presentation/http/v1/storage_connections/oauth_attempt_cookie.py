@@ -2,12 +2,12 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException, Request, Response, status
 from pydantic import TypeAdapter, ValidationError
 
-from application.storage_connection.exceptions import InvalidStorageAuthorizationAttemptError
-from application.storage_connection.oauth.attempt import (
+from application.cloud_storage.exceptions import InvalidStorageAuthorizationAttemptError
+from application.cloud_storage.oauth_attempt import (
     AUTHORIZATION_ATTEMPT_LIFETIME,
     StorageAuthorizationAttempt,
 )
-from domain.storage_connection.enums import ProviderType
+from domain.cloud_storage.enums import ProviderType
 from presentation.config import Config
 
 

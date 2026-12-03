@@ -1,4 +1,4 @@
-from application.storage_connection.interfaces.storage_connection_repo import (
+from application.cloud_storage.interfaces.storage_connection_repo import (
     StorageConnectionRecord,
 )
 from infrastructure.postgresql.tables import StorageConnectionORM

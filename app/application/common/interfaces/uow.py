@@ -1,7 +1,7 @@
 from types import TracebackType
 from typing import Protocol, Self
 
-from application.storage_connection.interfaces.storage_connection_repo import (
+from application.cloud_storage.interfaces.storage_connection_repo import (
     StorageConnectionRepo,
 )
 from domain.auth.interfaces.password_credential_repo import PasswordCredentialRepo

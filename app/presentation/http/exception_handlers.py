@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from application.auth.exceptions.login import InvalidCredentialsError
 from application.auth.exceptions.register_user import EmailAlreadyRegisteredError
 from application.auth.exceptions.session import AuthenticationRequiredError
-from application.storage_connection.exceptions import (
+from application.cloud_storage.exceptions import (
     InvalidStorageAuthorizationAttemptError,
     StorageConnectionNotFoundError,
     StorageProviderPermissionsDeniedError,

@@ -14,22 +14,22 @@ from application.common.commands.command_bus import CommandBus
 from application.common.interfaces.cipher import Cipher
 from application.common.interfaces.uow import UnitOfWork
 from application.common.queries.query_bus import QueryBus
-from application.storage_connection.commands.complete_authorization import (
+from application.cloud_storage.commands.complete_authorization import (
     CompleteStorageAuthorizationCommand,
     CompleteStorageAuthorizationCommandHandler,
 )
-from application.storage_connection.commands.disconnect import (
+from application.cloud_storage.commands.disconnect import (
     DisconnectStorageConnectionCommand,
     DisconnectStorageConnectionCommandHandler,
 )
-from application.storage_connection.commands.start_connection import (
+from application.cloud_storage.commands.start_connection import (
     StartStorageConnectionCommand,
     StartStorageConnectionCommandHandler,
 )
-from application.storage_connection.interfaces.storage_oauth_provider import (
+from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
-from application.storage_connection.quries.list_connections import (
+from application.cloud_storage.queries.list_connections import (
     ListStorageConnectionsQuery,
     ListStorageConnectionsQueryHandler,
 )
@@ -37,7 +37,7 @@ from application.user.queries.get_current_user import (
     GetCurrentUserQuery,
     GetCurrentUserQueryHandler,
 )
-from domain.storage_connection.enums import ProviderType
+from domain.cloud_storage.enums import ProviderType
 from infrastructure.auth.argon2_password_hasher import Argon2PasswordHasher
 from infrastructure.common.fernet_cipher import FernetCipher
 from presentation.config import Config

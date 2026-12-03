@@ -2,8 +2,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from application.storage_connection.oauth.attempt import StorageAuthorizationAttempt
-from domain.storage_connection.enums import ConnectionStatus, ProviderType
+from application.cloud_storage.oauth_attempt import StorageAuthorizationAttempt
+from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 
 
 @dataclass(frozen=True, kw_only=True)

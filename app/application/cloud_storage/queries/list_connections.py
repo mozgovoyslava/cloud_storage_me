@@ -4,8 +4,8 @@ from uuid import UUID
 from application.common.interfaces.uow import UnitOfWork
 from application.common.pagination import Page, PaginationParams
 from application.common.queries.base import BaseQuery, QueryHandler
-from application.storage_connection.dto import StorageConnectionSummary
-from application.storage_connection.filters import StorageConnectionFilters
+from application.cloud_storage.dto import StorageConnectionSummary
+from application.cloud_storage.filters import StorageConnectionFilters
 
 
 @dataclass(frozen=True, kw_only=True)
