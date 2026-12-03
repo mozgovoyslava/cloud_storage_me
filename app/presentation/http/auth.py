@@ -5,7 +5,8 @@ from fastapi import Depends
 from fastapi.security import APIKeyCookie
 
 from application.common.queries.query_bus import QueryBus
-from application.user.queries.get_current_user import CurrentUser, GetCurrentUserQuery
+from application.user.dto import CurrentUser
+from application.user.queries.get_current_user import GetCurrentUserQuery
 
 
 session_cookie = APIKeyCookie(name="session", scheme_name="SessionCookie", auto_error=False)

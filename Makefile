@@ -6,6 +6,12 @@ STORAGES_FILE = docker_compose/storages.yaml
 APP_CONTAINER = main-app
 ENV = --env-file .env
 COMPOSE = $(DC) $(ENV) -f $(APP_FILE)
+COMPOSE_ALL = $(COMPOSE) -f $(STORAGES_FILE)
+
+ALEMBIC = $(COMPOSE_ALL) run --rm --no-deps --build -T \
+	--user "$$(id -u):$$(id -g)" \
+	--volume "$(CURDIR)/alembic.ini:/alembic.ini:ro" \
+	$(APP_CONTAINER) alembic -c /alembic.ini
 
 
 .PHONY: app
@@ -36,8 +42,20 @@ storages-down:
 
 .PHONY: all
 all:
-	$(COMPOSE) -f $(STORAGES_FILE) up --build -d
+	$(COMPOSE_ALL) up --build -d
 
 .PHONY: down
 down:
-	$(COMPOSE) -f $(STORAGES_FILE) down
+	$(COMPOSE_ALL) down
+
+
+.PHONY: migrate
+migrate:
+	$(COMPOSE_ALL) up -d --wait postgres
+	$(ALEMBIC) upgrade head
+
+.PHONY: migration
+migration:
+	$(if $(strip $(m)),,$(error Укажи имя миграции через m))
+	$(COMPOSE_ALL) up -d --wait postgres
+	$(ALEMBIC) revision --autogenerate -m "$(m)"

@@ -1,16 +1,10 @@
 from dataclasses import dataclass, field
-from uuid import UUID
 
 from application.auth.exceptions.session import AuthenticationRequiredError
+from application.auth.session import require_active_session
 from application.common.interfaces.uow import UnitOfWork
 from application.common.queries.base import BaseQuery, QueryHandler
-from application.auth.session import require_active_session
-
-
-@dataclass(frozen=True, kw_only=True)
-class CurrentUser:
-    id: UUID
-    email: str
+from application.user.dto import CurrentUser
 
 
 @dataclass(frozen=True, kw_only=True)

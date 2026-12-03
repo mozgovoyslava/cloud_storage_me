@@ -7,6 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from application.common.interfaces.uow import UnitOfWork
 from infrastructure.postgresql.repositories.auth.postgres_password_credential_repo import PostgresPasswordCredentialRepo
 from infrastructure.postgresql.repositories.auth.postgres_user_session_repo import PostgresUserSessionRepo
+from infrastructure.postgresql.repositories.storage_connection.postgres_storage_connection_repo import (
+    PostgresStorageConnectionRepo,
+)
 from infrastructure.postgresql.repositories.user.postgres_email_verification_repo import PostgresEmailVerificationRepo
 from infrastructure.postgresql.repositories.user.postgres_user_repo import PostgresUserRepo
 
@@ -37,6 +40,7 @@ class PostgresUoW(UnitOfWork):
                 session,
             )
             self.sessions = PostgresUserSessionRepo(session)
+            self.storage_connections = PostgresStorageConnectionRepo(session)
         except BaseException:
             await session.close()
             raise

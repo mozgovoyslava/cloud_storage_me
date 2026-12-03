@@ -2,19 +2,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from secrets import token_urlsafe
 
-from application.common.commands.base import BaseCommand, CommandHandler
+from application.auth.dto import LoginResult
 from application.auth.exceptions.login import InvalidCredentialsError
 from application.auth.interfaces.password_hasher import PasswordHasher
-from application.common.interfaces.uow import UnitOfWork
 from application.auth.session import hash_session_token
+from application.common.commands.base import BaseCommand, CommandHandler
+from application.common.interfaces.uow import UnitOfWork
 from domain.auth.entities.user_session import UserSession
 from domain.user.value_objects import Email
-
-
-@dataclass(frozen=True, kw_only=True)
-class LoginResult:
-    session_token: str = field(repr=False)
-    expires_at: datetime
 
 
 @dataclass(frozen=True, kw_only=True)

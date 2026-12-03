@@ -11,8 +11,8 @@ class PostgresDB:
         self.engine: AsyncEngine = create_async_engine(
             db_url,
             echo=echo,
+            hide_parameters=True,
         )
-
         self.session_factory: async_sessionmaker[AsyncSession] = (
             async_sessionmaker(
                 bind=self.engine,

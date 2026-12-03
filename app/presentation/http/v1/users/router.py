@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Response
 
-from application.user.queries.get_current_user import CurrentUser
+from application.user.dto import CurrentUser
 from presentation.http.auth import AuthenticatedUser
 
 
