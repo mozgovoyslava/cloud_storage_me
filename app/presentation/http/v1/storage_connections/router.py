@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from typing import Annotated
+from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -12,6 +13,7 @@ from application.common.queries.query_bus import QueryBus
 from application.storage_connection.commands.complete_authorization import (
     CompleteStorageAuthorizationCommand,
 )
+from application.storage_connection.commands.disconnect import DisconnectStorageConnectionCommand
 from application.storage_connection.commands.start_connection import StartStorageConnectionCommand
 from application.storage_connection.dto import StorageConnectionSummary
 from application.storage_connection.exceptions import InvalidStorageAuthorizationAttemptError
@@ -19,6 +21,7 @@ from application.storage_connection.quries.list_connections import ListStorageCo
 from domain.storage_connection.enums import ProviderType
 from presentation.config import Config
 from presentation.http.auth import AuthenticatedUser, session_cookie
+from presentation.http.responses import ErrorResponse, SuccessResponse
 from presentation.http.v1.storage_connections.oauth_attempt_cookie import (
     delete_oauth_attempt_cookie,
     read_oauth_attempt_cookie,
@@ -59,21 +62,49 @@ CallbackProvider = Annotated[ProviderType, BeforeValidator(_callback_provider)]
 @router.get(
     "/storage-connections",
     summary="Получить список подключений",
-    responses={401: {"description": "Необходимо войти в аккаунт"}},
+    responses={401: {"model": ErrorResponse, "description": "Необходимо войти в аккаунт"}},
 )
 async def list_storage_connections(
     response: Response,
     user: AuthenticatedUser,
     query_bus: FromDishka[QueryBus],
-) -> list[StorageConnectionSummary]:
+) -> SuccessResponse[list[StorageConnectionSummary]]:
     connections = await query_bus.ask(ListStorageConnectionsQuery(user_id=user.id))
     response.headers["Cache-Control"] = "no-store"
-    return connections
+    return SuccessResponse[list[StorageConnectionSummary]](result=connections)
+
+
+@router.delete(
+    "/storage-connections/{connection_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить подключение облачного хранилища",
+    responses={
+        401: {"model": ErrorResponse, "description": "Необходимо войти в аккаунт"},
+        422: {"model": ErrorResponse},
+    },
+)
+async def disconnect_storage_connection(
+    connection_id: UUID,
+    user: AuthenticatedUser,
+    command_bus: FromDishka[CommandBus],
+) -> Response:
+    await command_bus.execute(
+        DisconnectStorageConnectionCommand(
+            connection_id=connection_id,
+            user_id=user.id,
+        ),
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
     "/storage-connections/{provider}/authorize",
     summary="Начать подключение облачного хранилища",
+    responses={
+        401: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
 async def start_storage_connection(
     provider: ProviderType,
@@ -82,7 +113,7 @@ async def start_storage_connection(
     session_token_hash: SessionTokenHash,
     command_bus: FromDishka[CommandBus],
     config: FromDishka[Config],
-) -> StorageAuthorizationUrlResponse:
+) -> SuccessResponse[StorageAuthorizationUrlResponse]:
     result = await command_bus.execute(
         StartStorageConnectionCommand(
             user_id=user.id,
@@ -92,13 +123,22 @@ async def start_storage_connection(
     )
     set_oauth_attempt_cookie(response, result.attempt, config)
     response.headers["Cache-Control"] = "no-store"
-    return StorageAuthorizationUrlResponse(authorization_url=result.authorization_url)
+    return SuccessResponse[StorageAuthorizationUrlResponse](
+        result=StorageAuthorizationUrlResponse(authorization_url=result.authorization_url),
+    )
 
 
 @router.get("/cloud-connections/{provider}/callback", include_in_schema=False)
 @router.get(
     "/storage-connections/{provider}/callback",
     summary="Завершить подключение облачного хранилища",
+    responses={
+        400: {"model": ErrorResponse},
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
 async def complete_storage_connection(
     provider: CallbackProvider,
@@ -111,7 +151,7 @@ async def complete_storage_connection(
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
-) -> StorageConnectionCreatedResponse:
+) -> SuccessResponse[StorageConnectionCreatedResponse]:
     if not state:
         raise InvalidStorageAuthorizationAttemptError()
 
@@ -144,4 +184,6 @@ async def complete_storage_connection(
     )
     delete_oauth_attempt_cookie(response, provider, config)
     response.headers["Cache-Control"] = "no-store"
-    return StorageConnectionCreatedResponse(connection_id=connection_id)
+    return SuccessResponse[StorageConnectionCreatedResponse](
+        result=StorageConnectionCreatedResponse(connection_id=connection_id),
+    )

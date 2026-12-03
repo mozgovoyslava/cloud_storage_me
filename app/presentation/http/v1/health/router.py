@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from presentation.http.responses import SuccessResponse
 from presentation.http.v1.health.schemas import HealthResponse
 
 
@@ -11,8 +12,7 @@ router = APIRouter(
 
 @router.get(
     "",
-    response_model=HealthResponse,
     summary="Проверка работоспособности приложения",
 )
-async def health() -> HealthResponse:
-    return HealthResponse()
+async def health() -> SuccessResponse[HealthResponse]:
+    return SuccessResponse[HealthResponse](result=HealthResponse())

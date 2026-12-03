@@ -8,6 +8,7 @@ from application.auth.commands.logout import LogoutCommand
 from application.auth.commands.register_user import RegisterUserCommand
 from application.common.commands.command_bus import CommandBus
 from presentation.config import Config
+from presentation.http.responses import ErrorResponse, SuccessResponse
 from presentation.http.v1.auth.schemas import (
     LoginRequest,
     RegisterUserRequest,
@@ -27,19 +28,20 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Регистрация пользователя",
     responses={
-        409: {"description": "Пользователь с таким email уже существует"},
+        409: {"model": ErrorResponse, "description": "Пользователь с таким email уже существует"},
+        422: {"model": ErrorResponse},
     },
 )
 async def register_user(
     body: RegisterUserRequest,
     command_bus: FromDishka[CommandBus],
-) -> RegisterUserResponse:
+) -> SuccessResponse[RegisterUserResponse]:
     command = RegisterUserCommand(
         email=body.email,
         password=body.password.get_secret_value(),
     )
     user_id = await command_bus.execute(command)
-    return RegisterUserResponse(user_id=user_id)
+    return SuccessResponse[RegisterUserResponse](result=RegisterUserResponse(user_id=user_id))
 
 
 @router.post(
@@ -47,7 +49,8 @@ async def register_user(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Вход по email и паролю",
     responses={
-        401: {"description": "Неверный email или пароль"},
+        401: {"model": ErrorResponse, "description": "Неверный email или пароль"},
+        422: {"model": ErrorResponse},
     },
 )
 async def login(
@@ -82,6 +85,7 @@ async def login(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Завершить текущую сессию",
+    responses={422: {"model": ErrorResponse}},
 )
 async def logout(
     command_bus: FromDishka[CommandBus],

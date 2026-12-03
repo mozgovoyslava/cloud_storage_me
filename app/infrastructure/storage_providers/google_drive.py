@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from authlib.integrations.httpx_client import AsyncOAuth2Client
 
+from application.storage_connection.exceptions import StorageProviderPermissionsDeniedError
 from application.storage_connection.interfaces.storage_oauth_provider import (
     StorageAuthorizationResult,
 )
@@ -51,11 +52,10 @@ class GoogleDriveProvider:
             )
 
             granted_scope = token.get("scope")
-            if (
-                granted_scope is not None
-                and self.drive_scope not in granted_scope.split()
+            if granted_scope is not None and not set(self.drive_scope.split()).issubset(
+                granted_scope.split(),
             ):
-                raise ValueError("Google не предоставил запрошенный доступ к Диску")
+                raise StorageProviderPermissionsDeniedError()
 
             response = await client.get(USERINFO_URL)
             response.raise_for_status()
