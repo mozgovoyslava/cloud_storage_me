@@ -5,6 +5,18 @@ class StorageConnectionNotFoundError(ApplicationError):
     title = "Подключение к облаку не найдено"
 
 
+class StorageConnectionAlreadyExistsError(ApplicationError):
+    title = "Этот облачный аккаунт уже подключён"
+
+
+class StorageConnectionReauthRequiredError(ApplicationError):
+    title = "Требуется повторная авторизация подключения к облаку"
+
+
+class StorageAccessTokenExpiredError(ApplicationError):
+    title = "Срок действия токена доступа к облаку истёк"
+
+
 class StorageProviderUnavailableError(ApplicationError):
     title = "Провайдер облачного хранилища недоступен"
 

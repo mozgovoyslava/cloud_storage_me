@@ -26,12 +26,21 @@ from application.cloud_storage.commands.start_connection import (
     StartStorageConnectionCommand,
     StartStorageConnectionCommandHandler,
 )
+from application.cloud_storage.commands.start_reauthorization import (
+    StartStorageReauthorizationCommand,
+    StartStorageReauthorizationCommandHandler,
+)
+from application.cloud_storage.interfaces.storage_files_reader import StorageFilesReader
 from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
 from application.cloud_storage.queries.list_connections import (
     ListStorageConnectionsQuery,
     ListStorageConnectionsQueryHandler,
+)
+from application.cloud_storage.queries.list_files import (
+    ListStorageFilesQuery,
+    ListStorageFilesQueryHandler,
 )
 from application.user.queries.get_current_user import (
     GetCurrentUserQuery,
@@ -69,6 +78,7 @@ class DispatchingProvider(Provider):
         DisconnectStorageConnectionCommandHandler,
     )
     start_storage_connection_handler = provide(StartStorageConnectionCommandHandler)
+    start_storage_reauthorization_handler = provide(StartStorageReauthorizationCommandHandler)
 
     get_current_user_handler = provide(GetCurrentUserQueryHandler)
     list_storage_connections_handler = provide(ListStorageConnectionsQueryHandler)
@@ -87,6 +97,19 @@ class DispatchingProvider(Provider):
         )
 
     @provide
+    def list_storage_files_handler(
+        self,
+        uow: UnitOfWork,
+        readers: Mapping[ProviderType, StorageFilesReader],
+        cipher: Annotated[Cipher, FromComponent(STORAGE_CREDENTIALS_COMPONENT)],
+    ) -> ListStorageFilesQueryHandler:
+        return ListStorageFilesQueryHandler(
+            uow=uow,
+            readers=readers,
+            cipher=cipher,
+        )
+
+    @provide
     def command_bus(
         self,
         register_user: RegisterUserCommandHandler,
@@ -94,6 +117,7 @@ class DispatchingProvider(Provider):
         logout: LogoutCommandHandler,
         disconnect_storage_connection: DisconnectStorageConnectionCommandHandler,
         start_storage_connection: StartStorageConnectionCommandHandler,
+        start_storage_reauthorization: StartStorageReauthorizationCommandHandler,
         complete_storage_authorization: CompleteStorageAuthorizationCommandHandler,
     ) -> CommandBus:
         bus = CommandBus()
@@ -102,6 +126,7 @@ class DispatchingProvider(Provider):
         bus.register(LogoutCommand, logout)
         bus.register(DisconnectStorageConnectionCommand, disconnect_storage_connection)
         bus.register(StartStorageConnectionCommand, start_storage_connection)
+        bus.register(StartStorageReauthorizationCommand, start_storage_reauthorization)
         bus.register(CompleteStorageAuthorizationCommand, complete_storage_authorization)
         return bus
 
@@ -110,8 +135,10 @@ class DispatchingProvider(Provider):
         self,
         get_current_user: GetCurrentUserQueryHandler,
         list_storage_connections: ListStorageConnectionsQueryHandler,
+        list_storage_files: ListStorageFilesQueryHandler,
     ) -> QueryBus:
         bus = QueryBus()
         bus.register(GetCurrentUserQuery, get_current_user)
         bus.register(ListStorageConnectionsQuery, list_storage_connections)
+        bus.register(ListStorageFilesQuery, list_storage_files)
         return bus

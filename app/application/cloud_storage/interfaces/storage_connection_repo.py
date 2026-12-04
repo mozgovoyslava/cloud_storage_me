@@ -31,6 +31,7 @@ class StorageConnectionRepo(Protocol):
         connection_id: UUID,
         *,
         user_id: UUID,
+        for_update: bool = False,
     ) -> StorageConnectionRecord | None:
         ...
 

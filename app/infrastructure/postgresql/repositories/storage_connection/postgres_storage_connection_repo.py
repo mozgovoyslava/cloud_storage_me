@@ -2,8 +2,10 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from application.cloud_storage.exceptions import StorageConnectionAlreadyExistsError
 from application.common.pagination import Page, PaginationParams
 from application.cloud_storage.dto import StorageConnectionSummary
 from application.cloud_storage.filters import StorageConnectionFilters
@@ -23,18 +25,27 @@ class PostgresStorageConnectionRepo(StorageConnectionRepo):
 
     async def add(self, connection: StorageConnectionRecord) -> None:
         self.session.add(StorageConnectionMapper.to_orm(connection))
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            constraint = getattr(exc.driver_exception, "constraint_name", None)
+            if constraint == "uq_storage_connections_user_id_provider_external_account_id":
+                raise StorageConnectionAlreadyExistsError() from exc
+            raise
 
     async def get_by_id(
         self,
         connection_id: UUID,
         *,
         user_id: UUID,
+        for_update: bool = False,
     ) -> StorageConnectionRecord | None:
         statement = select(StorageConnectionORM).where(
             StorageConnectionORM.id == connection_id,
             StorageConnectionORM.user_id == user_id,
         )
+        if for_update:
+            statement = statement.with_for_update()
         model = await self.session.scalar(statement)
 
         return StorageConnectionMapper.to_record(model) if model is not None else None

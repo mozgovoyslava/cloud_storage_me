@@ -16,6 +16,16 @@ class PaginatedResponse[T](BaseModel):
     pagination: Pagination
 
 
+class CursorPagination(BaseModel):
+    limit: int = Field(ge=1)
+    next_cursor: str | None
+
+
+class CursorPaginatedResponse[T](BaseModel):
+    result: list[T]
+    pagination: CursorPagination
+
+
 class ErrorDetail(BaseModel):
     path: list[str | int]
     message: str

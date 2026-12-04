@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException, Request, Response, status
 from pydantic import TypeAdapter, ValidationError
@@ -16,8 +18,12 @@ COOKIE_MAX_AGE = int(AUTHORIZATION_ATTEMPT_LIFETIME.total_seconds())
 attempt_adapter = TypeAdapter(StorageAuthorizationAttempt)
 
 
-def _cookie_name(provider: ProviderType) -> str:
-    return f"storage_oauth_attempt_{provider.value}"
+def _cookie_name(provider: ProviderType, state: str | None = None) -> str:
+    prefix = f"storage_oauth_attempt_{provider.value}"
+    if state is None:
+        return prefix
+
+    return f"{prefix}_{sha256(state.encode('utf-8')).hexdigest()}"
 
 
 def _cipher(config: Config) -> Fernet:
@@ -38,7 +44,7 @@ def set_oauth_attempt_cookie(
 ) -> None:
     token = _cipher(config).encrypt(attempt_adapter.dump_json(attempt)).decode("ascii")
     response.set_cookie(
-        key=_cookie_name(attempt.provider),
+        key=_cookie_name(attempt.provider, attempt.state),
         value=token,
         max_age=COOKIE_MAX_AGE,
         path=COOKIE_PATH,
@@ -52,26 +58,33 @@ def read_oauth_attempt_cookie(
     request: Request,
     provider: ProviderType,
     config: Config,
-) -> StorageAuthorizationAttempt:
-    token = request.cookies.get(_cookie_name(provider))
+    *,
+    state: str,
+) -> tuple[StorageAuthorizationAttempt, str]:
+    cookie_name = _cookie_name(provider, state)
+    token = request.cookies.get(cookie_name)
+    if token is None:
+        # Попытки, выданные до смены формата, ещё действуют до своего TTL.
+        cookie_name = _cookie_name(provider)
+        token = request.cookies.get(cookie_name)
     if not token:
         raise InvalidStorageAuthorizationAttemptError()
 
     cipher = _cipher(config)
     try:
         payload = cipher.decrypt(token, ttl=COOKIE_MAX_AGE)
-        return attempt_adapter.validate_json(payload)
+        return attempt_adapter.validate_json(payload), cookie_name
     except (InvalidToken, ValidationError):
         raise InvalidStorageAuthorizationAttemptError() from None
 
 
 def delete_oauth_attempt_cookie(
     response: Response,
-    provider: ProviderType,
+    cookie_name: str,
     config: Config,
 ) -> None:
     response.delete_cookie(
-        key=_cookie_name(provider),
+        key=cookie_name,
         path=COOKIE_PATH,
         secure=config.session_cookie_secure,
         httponly=True,

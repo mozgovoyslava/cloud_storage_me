@@ -16,7 +16,10 @@ from application.cloud_storage.commands.complete_authorization import (
 )
 from application.cloud_storage.commands.disconnect import DisconnectStorageConnectionCommand
 from application.cloud_storage.commands.start_connection import StartStorageConnectionCommand
-from application.cloud_storage.dto import StorageConnectionSummary
+from application.cloud_storage.commands.start_reauthorization import (
+    StartStorageReauthorizationCommand,
+)
+from application.cloud_storage.dto import StartStorageConnectionResult, StorageConnectionSummary
 from application.cloud_storage.exceptions import InvalidStorageAuthorizationAttemptError
 from application.cloud_storage.filters import StorageConnectionFilters
 from application.cloud_storage.queries.list_connections import ListStorageConnectionsQuery
@@ -59,6 +62,18 @@ def _callback_provider(value: str) -> str | ProviderType:
 
 SessionTokenHash = Annotated[str, Depends(_session_token_hash)]
 CallbackProvider = Annotated[ProviderType, BeforeValidator(_callback_provider)]
+
+
+def _authorization_url_response(
+    response: Response,
+    config: Config,
+    result: StartStorageConnectionResult,
+) -> SuccessResponse[StorageAuthorizationUrlResponse]:
+    set_oauth_attempt_cookie(response, result.attempt, config)
+    response.headers["Cache-Control"] = "no-store"
+    return SuccessResponse[StorageAuthorizationUrlResponse](
+        result=StorageAuthorizationUrlResponse(authorization_url=result.authorization_url),
+    )
 
 
 @router.get(
@@ -143,21 +158,47 @@ async def start_storage_connection(
             session_token_hash=session_token_hash,
         ),
     )
-    set_oauth_attempt_cookie(response, result.attempt, config)
-    response.headers["Cache-Control"] = "no-store"
-    return SuccessResponse[StorageAuthorizationUrlResponse](
-        result=StorageAuthorizationUrlResponse(authorization_url=result.authorization_url),
+    return _authorization_url_response(response, config, result)
+
+
+@router.post(
+    "/storage-connections/{connection_id}/reauthorize",
+    summary="Начать повторную авторизацию подключения",
+    responses={
+        401: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
+)
+async def start_storage_reauthorization(
+    connection_id: UUID,
+    response: Response,
+    user: AuthenticatedUser,
+    session_token_hash: SessionTokenHash,
+    command_bus: FromDishka[CommandBus],
+    config: FromDishka[Config],
+) -> SuccessResponse[StorageAuthorizationUrlResponse]:
+    result = await command_bus.execute(
+        StartStorageReauthorizationCommand(
+            user_id=user.id,
+            connection_id=connection_id,
+            session_token_hash=session_token_hash,
+        ),
     )
+    return _authorization_url_response(response, config, result)
 
 
 @router.get("/cloud-connections/{provider}/callback", include_in_schema=False)
 @router.get(
     "/storage-connections/{provider}/callback",
-    summary="Завершить подключение облачного хранилища",
+    summary="Завершить авторизацию облачного хранилища",
     responses={
         400: {"model": ErrorResponse},
         401: {"model": ErrorResponse},
         403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
         503: {"model": ErrorResponse},
     },
@@ -177,7 +218,7 @@ async def complete_storage_connection(
     if not state:
         raise InvalidStorageAuthorizationAttemptError()
 
-    attempt = read_oauth_attempt_cookie(request, provider, config)
+    attempt, cookie_name = read_oauth_attempt_cookie(request, provider, config, state=state)
     if error is not None:
         attempt.validate_callback(
             user_id=user.id,
@@ -204,7 +245,7 @@ async def complete_storage_connection(
             attempt=attempt,
         ),
     )
-    delete_oauth_attempt_cookie(response, provider, config)
+    delete_oauth_attempt_cookie(response, cookie_name, config)
     response.headers["Cache-Control"] = "no-store"
     return SuccessResponse[StorageConnectionCreatedResponse](
         result=StorageConnectionCreatedResponse(connection_id=connection_id),

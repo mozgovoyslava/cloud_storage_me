@@ -1,0 +1,48 @@
+from typing import Literal
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, Field
+
+from domain.cloud_storage.entities.cloud_file import CloudFile
+from domain.cloud_storage.enums import FileKind
+from domain.cloud_storage.value_objects import FileName, FileRef, FileSize
+
+
+class YandexDiskFileDTO(BaseModel):
+    path: str
+    name: str
+    resource_type: Literal["file", "dir"] = Field(alias="type")
+    mime_type: str | None = None
+    size_bytes: int | None = Field(default=None, alias="size")
+    created_at: AwareDatetime | None = Field(default=None, alias="created")
+    modified_at: AwareDatetime | None = Field(default=None, alias="modified")
+
+    def to_domain(
+        self,
+        *,
+        connection_id: UUID,
+        parent_ref: FileRef,
+    ) -> CloudFile:
+        return CloudFile(
+            connection_id=connection_id,
+            ref=FileRef(self.path),
+            name=FileName(self.name),
+            kind=FileKind.FOLDER if self.resource_type == "dir" else FileKind.FILE,
+            parent_ref=parent_ref,
+            mime_type=self.mime_type,
+            size=FileSize(self.size_bytes) if self.size_bytes is not None else None,
+            created_at=self.created_at,
+            modified_at=self.modified_at,
+        )
+
+
+class YandexDiskResourceListDTO(BaseModel):
+    items: list[YandexDiskFileDTO] = Field(default_factory=list)
+    limit: int | None = Field(default=None, ge=1)
+    total: int | None = Field(default=None, ge=0)
+
+
+class YandexDiskFilesResponseDTO(BaseModel):
+    path: str
+    resource_type: Literal["dir"] = Field(alias="type")
+    embedded: YandexDiskResourceListDTO | None = Field(default=None, alias="_embedded")

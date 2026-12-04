@@ -30,21 +30,38 @@ class StartStorageConnectionCommandHandler(
         self,
         command: StartStorageConnectionCommand,
     ) -> StartStorageConnectionResult:
-        provider = self.providers.get(command.provider)
-        if provider is None:
-            raise StorageProviderUnavailableError()
-
-        attempt = StorageAuthorizationAttempt.create(
+        return await start_storage_authorization(
+            self.providers,
             user_id=command.user_id,
             provider=command.provider,
             session_token_hash=command.session_token_hash,
-            now=datetime.now(UTC),
         )
-        authorization_url = await provider.build_authorization_url(
-            state=attempt.state,
-            code_verifier=attempt.code_verifier,
-        )
-        return StartStorageConnectionResult(
-            authorization_url=authorization_url,
-            attempt=attempt,
-        )
+
+
+async def start_storage_authorization(
+    providers: Mapping[ProviderType, StorageOAuthProvider],
+    *,
+    user_id: UUID,
+    provider: ProviderType,
+    session_token_hash: str,
+    connection_id: UUID | None = None,
+) -> StartStorageConnectionResult:
+    adapter = providers.get(provider)
+    if adapter is None:
+        raise StorageProviderUnavailableError()
+
+    attempt = StorageAuthorizationAttempt.create(
+        user_id=user_id,
+        provider=provider,
+        session_token_hash=session_token_hash,
+        now=datetime.now(UTC),
+        connection_id=connection_id,
+    )
+    authorization_url = await adapter.build_authorization_url(
+        state=attempt.state,
+        code_verifier=attempt.code_verifier,
+    )
+    return StartStorageConnectionResult(
+        authorization_url=authorization_url,
+        attempt=attempt,
+    )
