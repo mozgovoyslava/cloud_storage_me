@@ -9,6 +9,7 @@ from domain.cloud_storage.value_objects import FileName, FileRef, FileSize
 
 FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
 
+
 class GoogleDriveFileDTO(BaseModel):
     id: str
     name: str
@@ -17,6 +18,10 @@ class GoogleDriveFileDTO(BaseModel):
     size_bytes: int | None = Field(default=None, alias="size")
     created_at: AwareDatetime | None = Field(default=None, alias="createdTime")
     modified_at: AwareDatetime | None = Field(default=None, alias="modifiedTime")
+
+    @property
+    def is_folder(self) -> bool:
+        return self.mime_type == FOLDER_MIME_TYPE
 
     def to_domain(
         self,
@@ -28,7 +33,7 @@ class GoogleDriveFileDTO(BaseModel):
             connection_id=connection_id,
             ref=FileRef(self.id),
             name=FileName(self.name),
-            kind=FileKind.FOLDER if self.mime_type == FOLDER_MIME_TYPE else FileKind.FILE,
+            kind=FileKind.FOLDER if self.is_folder else FileKind.FILE,
             parent_ref=FileRef(self.parents[0]) if self.parents else requested_folder,
             mime_type=self.mime_type,
             size=FileSize(self.size_bytes) if self.size_bytes is not None else None,

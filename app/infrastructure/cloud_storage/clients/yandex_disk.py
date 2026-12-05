@@ -18,6 +18,9 @@ class YandexDiskClient:
             timeout=self.timeout,
         )
 
+    def open_download_http(self) -> AsyncClient:
+        return AsyncClient(follow_redirects=True, timeout=self.timeout)
+
     def open_oauth(self, *, scope: str) -> AsyncOAuth2Client:
         return AsyncOAuth2Client(
             client_id=self.client_id,

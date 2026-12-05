@@ -23,7 +23,8 @@ class StorageConnectionRecord:
 
 
 class StorageConnectionRepo(Protocol):
-    async def add(self, connection: StorageConnectionRecord) -> None:
+    async def save_authorization(self, connection: StorageConnectionRecord) -> UUID:
+        """Сохранить токены облачного аккаунта и вернуть ID его подключения."""
         ...
 
     async def get_by_id(
@@ -31,7 +32,6 @@ class StorageConnectionRepo(Protocol):
         connection_id: UUID,
         *,
         user_id: UUID,
-        for_update: bool = False,
     ) -> StorageConnectionRecord | None:
         ...
 
@@ -46,10 +46,6 @@ class StorageConnectionRepo(Protocol):
 
     async def update(self, connection: StorageConnectionRecord) -> None:
         """Сохранить статус существующего подключения."""
-        ...
-
-    async def update_authorization(self, connection: StorageConnectionRecord) -> None:
-        """Сохранить статус и зашифрованные токены одной операцией."""
         ...
 
     async def delete(

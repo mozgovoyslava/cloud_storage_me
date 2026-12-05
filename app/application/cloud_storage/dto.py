@@ -1,8 +1,10 @@
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
 from application.cloud_storage.oauth_attempt import StorageAuthorizationAttempt
+from domain.cloud_storage.entities.cloud_file import CloudFile
 from domain.cloud_storage.enums import ConnectionStatus, ProviderType
 
 
@@ -19,3 +21,16 @@ class StorageConnectionSummary:
     external_account_id: str
     status: ConnectionStatus
     created_at: datetime
+
+
+@dataclass(frozen=True, kw_only=True)
+class StorageFilesPage:
+    items: list[CloudFile]
+    next_cursor: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class StorageDownload:
+    filename: str
+    media_type: str
+    body: AsyncIterator[bytes] = field(repr=False)

@@ -20,15 +20,15 @@ class StorageConnectionMapper:
         )
 
     @staticmethod
-    def to_orm(connection: StorageConnectionRecord) -> StorageConnectionORM:
-        return StorageConnectionORM(
-            id=connection.id,
-            user_id=connection.user_id,
-            provider=connection.provider,
-            external_account_id=connection.external_account_id,
-            status=connection.status,
-            created_at=connection.created_at,
-            encrypted_access_token=connection.encrypted_access_token,
-            encrypted_refresh_token=connection.encrypted_refresh_token,
-            access_token_expires_at=connection.access_token_expires_at,
-        )
+    def to_values(connection: StorageConnectionRecord) -> dict[str, object]:
+        return {
+            "id": connection.id,
+            "user_id": connection.user_id,
+            "provider": connection.provider,
+            "external_account_id": connection.external_account_id,
+            "status": connection.status,
+            "created_at": connection.created_at,
+            "encrypted_access_token": connection.encrypted_access_token,
+            "encrypted_refresh_token": connection.encrypted_refresh_token,
+            "access_token_expires_at": connection.access_token_expires_at,
+        }

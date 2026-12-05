@@ -11,18 +11,18 @@ from application.auth.exceptions.register_user import EmailAlreadyRegisteredErro
 from application.auth.exceptions.session import AuthenticationRequiredError
 from application.cloud_storage.exceptions import (
     InvalidStorageAuthorizationAttemptError,
+    InvalidStorageFilesCursorError,
     StorageAccessTokenExpiredError,
-    StorageConnectionAlreadyExistsError,
     StorageConnectionNotFoundError,
     StorageConnectionReauthRequiredError,
     StorageProviderPermissionsDeniedError,
     StorageProviderUnavailableError,
+    StorageResourceAccessDeniedError,
+    StorageResourceDownloadUnsupportedError,
+    StorageResourceNotFoundError,
 )
 from domain.auth.exceptions import InvalidPasswordError
-from domain.cloud_storage.exceptions import (
-    InvalidFileRefError,
-    StorageConnectionAccountMismatchError,
-)
+from domain.cloud_storage.exceptions import InvalidFileRefError
 from domain.common.exceptions import AppError
 from domain.user.exceptions import InvalidEmailError
 from presentation.http.responses import ErrorBody, ErrorDetail, ErrorResponse
@@ -44,19 +44,24 @@ APP_ERRORS: dict[type[AppError], tuple[int, str]] = {
         "storage_provider_permissions_denied",
     ),
     StorageConnectionNotFoundError: (status.HTTP_404_NOT_FOUND, "storage_connection_not_found"),
-    StorageConnectionAlreadyExistsError: (
-        status.HTTP_409_CONFLICT,
-        "storage_connection_already_exists",
+    StorageResourceNotFoundError: (status.HTTP_404_NOT_FOUND, "storage_resource_not_found"),
+    StorageResourceAccessDeniedError: (
+        status.HTTP_403_FORBIDDEN,
+        "storage_resource_access_denied",
     ),
-    StorageConnectionAccountMismatchError: (
-        status.HTTP_409_CONFLICT,
-        "storage_connection_account_mismatch",
+    InvalidStorageFilesCursorError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "invalid_storage_files_cursor",
     ),
     StorageConnectionReauthRequiredError: (
         status.HTTP_409_CONFLICT,
         "storage_connection_reauth_required",
     ),
     StorageAccessTokenExpiredError: (status.HTTP_409_CONFLICT, "storage_access_token_expired"),
+    StorageResourceDownloadUnsupportedError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "storage_resource_download_unsupported",
+    ),
     StorageProviderUnavailableError: (status.HTTP_503_SERVICE_UNAVAILABLE, "storage_provider_unavailable"),
 }
 HTTP_ERROR_CODES = {

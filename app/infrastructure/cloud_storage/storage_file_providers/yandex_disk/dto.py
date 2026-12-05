@@ -1,7 +1,7 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AnyUrl, AwareDatetime, BaseModel, Field, UrlConstraints
 
 from domain.cloud_storage.entities.cloud_file import CloudFile
 from domain.cloud_storage.enums import FileKind
@@ -17,6 +17,10 @@ class YandexDiskFileDTO(BaseModel):
     created_at: AwareDatetime | None = Field(default=None, alias="created")
     modified_at: AwareDatetime | None = Field(default=None, alias="modified")
 
+    @property
+    def is_folder(self) -> bool:
+        return self.resource_type == "dir"
+
     def to_domain(
         self,
         *,
@@ -27,7 +31,7 @@ class YandexDiskFileDTO(BaseModel):
             connection_id=connection_id,
             ref=FileRef(self.path),
             name=FileName(self.name),
-            kind=FileKind.FOLDER if self.resource_type == "dir" else FileKind.FILE,
+            kind=FileKind.FOLDER if self.is_folder else FileKind.FILE,
             parent_ref=parent_ref,
             mime_type=self.mime_type,
             size=FileSize(self.size_bytes) if self.size_bytes is not None else None,
@@ -46,3 +50,7 @@ class YandexDiskFilesResponseDTO(BaseModel):
     path: str
     resource_type: Literal["dir"] = Field(alias="type")
     embedded: YandexDiskResourceListDTO | None = Field(default=None, alias="_embedded")
+
+
+class YandexDiskDownloadLinkDTO(BaseModel):
+    href: Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"], host_required=True)]

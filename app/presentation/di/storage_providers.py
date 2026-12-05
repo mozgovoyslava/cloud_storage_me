@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dishka import Provider, Scope, provide
 from pydantic import SecretStr
 
-from application.cloud_storage.interfaces.storage_files_reader import StorageFilesReader
+from application.cloud_storage.interfaces.storage_file_provider import StorageFileProvider
 from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageOAuthProvider,
 )
@@ -12,8 +12,12 @@ from infrastructure.cloud_storage.clients.google_drive import GoogleDriveClient
 from infrastructure.cloud_storage.clients.yandex_disk import YandexDiskClient
 from infrastructure.cloud_storage.oauth_providers.google_drive import GoogleDriveProvider
 from infrastructure.cloud_storage.oauth_providers.yandex_disk import YandexDiskProvider
-from infrastructure.cloud_storage.reader_providers.google_drive.reader import GoogleDriveFilesReader
-from infrastructure.cloud_storage.reader_providers.yandex_disk.reader import YandexDiskFilesReader
+from infrastructure.cloud_storage.storage_file_providers.google_drive.provider import (
+    GoogleDriveFileProvider,
+)
+from infrastructure.cloud_storage.storage_file_providers.yandex_disk.provider import (
+    YandexDiskFileProvider,
+)
 from presentation.config import Config
 
 
@@ -83,16 +87,16 @@ class StorageProvidersProvider(Provider):
         return providers
 
     @provide
-    def reader_providers(
+    def file_providers(
         self,
         google_client: GoogleDriveClient | None,
         yandex_client: YandexDiskClient | None,
-    ) -> Mapping[ProviderType, StorageFilesReader]:
-        readers: dict[ProviderType, StorageFilesReader] = {}
+    ) -> Mapping[ProviderType, StorageFileProvider]:
+        providers: dict[ProviderType, StorageFileProvider] = {}
         if google_client is not None:
-            readers[ProviderType.GOOGLE] = GoogleDriveFilesReader(client=google_client)
+            providers[ProviderType.GOOGLE] = GoogleDriveFileProvider(client=google_client)
 
         if yandex_client is not None:
-            readers[ProviderType.YANDEX] = YandexDiskFilesReader(client=yandex_client)
+            providers[ProviderType.YANDEX] = YandexDiskFileProvider(client=yandex_client)
 
-        return readers
+        return providers

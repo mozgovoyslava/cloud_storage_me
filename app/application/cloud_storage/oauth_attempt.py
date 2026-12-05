@@ -21,7 +21,7 @@ class StorageAuthorizationAttempt:
     state: str = field(repr=False)
     code_verifier: str = field(repr=False)
     expires_at: datetime
-    connection_id: UUID | None = None
+    connection_id: UUID | None = None  # Поле старых ссылок, привязанных к одному подключению.
 
     @classmethod
     def create(
@@ -31,7 +31,6 @@ class StorageAuthorizationAttempt:
         provider: ProviderType,
         session_token_hash: str,
         now: datetime,
-        connection_id: UUID | None = None,
     ) -> "StorageAuthorizationAttempt":
         return cls(
             user_id=user_id,
@@ -40,7 +39,6 @@ class StorageAuthorizationAttempt:
             state=token_urlsafe(32),
             code_verifier=token_urlsafe(32),
             expires_at=now + AUTHORIZATION_ATTEMPT_LIFETIME,
-            connection_id=connection_id,
         )
 
     def validate_callback(

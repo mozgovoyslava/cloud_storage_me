@@ -42,7 +42,7 @@ def set_oauth_attempt_cookie(
     attempt: StorageAuthorizationAttempt,
     config: Config,
 ) -> None:
-    token = _cipher(config).encrypt(attempt_adapter.dump_json(attempt)).decode("ascii")
+    token = _cipher(config).encrypt(attempt_adapter.dump_json(attempt, exclude_none=True)).decode("ascii")
     response.set_cookie(
         key=_cookie_name(attempt.provider, attempt.state),
         value=token,

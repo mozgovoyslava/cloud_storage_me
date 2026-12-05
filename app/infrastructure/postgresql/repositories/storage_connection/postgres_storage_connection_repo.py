@@ -2,10 +2,9 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from application.cloud_storage.exceptions import StorageConnectionAlreadyExistsError
 from application.common.pagination import Page, PaginationParams
 from application.cloud_storage.dto import StorageConnectionSummary
 from application.cloud_storage.filters import StorageConnectionFilters
@@ -23,29 +22,37 @@ from infrastructure.postgresql.tables import StorageConnectionORM
 class PostgresStorageConnectionRepo(StorageConnectionRepo):
     session: AsyncSession
 
-    async def add(self, connection: StorageConnectionRecord) -> None:
-        self.session.add(StorageConnectionMapper.to_orm(connection))
-        try:
-            await self.session.flush()
-        except IntegrityError as exc:
-            constraint = getattr(exc.driver_exception, "constraint_name", None)
-            if constraint == "uq_storage_connections_user_id_provider_external_account_id":
-                raise StorageConnectionAlreadyExistsError() from exc
-            raise
+    async def save_authorization(self, connection: StorageConnectionRecord) -> UUID:
+        statement = insert(StorageConnectionORM).values(StorageConnectionMapper.to_values(connection))
+        incoming = statement.excluded
+        statement = statement.on_conflict_do_update(
+            index_elements=[
+                StorageConnectionORM.user_id,
+                StorageConnectionORM.provider,
+                StorageConnectionORM.external_account_id,
+            ],
+            set_={
+                "status": incoming.status,
+                "encrypted_access_token": incoming.encrypted_access_token,
+                "encrypted_refresh_token": func.coalesce(
+                    incoming.encrypted_refresh_token,
+                    StorageConnectionORM.encrypted_refresh_token,
+                ),
+                "access_token_expires_at": incoming.access_token_expires_at,
+            },
+        ).returning(StorageConnectionORM.id)
+        return (await self.session.execute(statement)).scalar_one()
 
     async def get_by_id(
         self,
         connection_id: UUID,
         *,
         user_id: UUID,
-        for_update: bool = False,
     ) -> StorageConnectionRecord | None:
         statement = select(StorageConnectionORM).where(
             StorageConnectionORM.id == connection_id,
             StorageConnectionORM.user_id == user_id,
         )
-        if for_update:
-            statement = statement.with_for_update()
         model = await self.session.scalar(statement)
 
         return StorageConnectionMapper.to_record(model) if model is not None else None
@@ -89,16 +96,18 @@ class PostgresStorageConnectionRepo(StorageConnectionRepo):
         return Page(items=items, total=total, pagination=pagination)
 
     async def update(self, connection: StorageConnectionRecord) -> None:
-        await self._update(connection, status=connection.status)
-
-    async def update_authorization(self, connection: StorageConnectionRecord) -> None:
-        await self._update(
-            connection,
-            status=connection.status,
-            encrypted_access_token=connection.encrypted_access_token,
-            encrypted_refresh_token=connection.encrypted_refresh_token,
-            access_token_expires_at=connection.access_token_expires_at,
+        statement = (
+            update(StorageConnectionORM)
+            .where(
+                StorageConnectionORM.id == connection.id,
+                StorageConnectionORM.user_id == connection.user_id,
+            )
+            .values(status=connection.status)
+            .returning(StorageConnectionORM.id)
         )
+
+        if await self.session.scalar(statement) is None:
+            raise LookupError(f"Подключение {connection.id} не найдено")
 
     async def delete(self, connection_id: UUID, *, user_id: UUID) -> None:
         statement = delete(StorageConnectionORM).where(
@@ -106,17 +115,3 @@ class PostgresStorageConnectionRepo(StorageConnectionRepo):
             StorageConnectionORM.user_id == user_id,
         )
         await self.session.execute(statement)
-
-    async def _update(self, connection: StorageConnectionRecord, **values: object) -> None:
-        statement = (
-            update(StorageConnectionORM)
-            .where(
-                StorageConnectionORM.id == connection.id,
-                StorageConnectionORM.user_id == connection.user_id,
-            )
-            .values(**values)
-            .returning(StorageConnectionORM.id)
-        )
-
-        if await self.session.scalar(statement) is None:
-            raise LookupError(f"Подключение {connection.id} не найдено")

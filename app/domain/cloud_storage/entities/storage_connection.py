@@ -4,10 +4,7 @@ from typing import Self
 from uuid import UUID, uuid7
 
 from domain.cloud_storage.enums import ConnectionStatus, ProviderType
-from domain.cloud_storage.exceptions import (
-    InvalidExternalAccountIdError,
-    StorageConnectionAccountMismatchError,
-)
+from domain.cloud_storage.exceptions import InvalidExternalAccountIdError
 from domain.cloud_storage.value_objects import StorageCredentials
 from domain.common.entity import Entity
 
@@ -50,15 +47,3 @@ class StorageConnection(Entity):
 
     def require_reauth(self) -> None:
         self.status = ConnectionStatus.REAUTH_REQUIRED
-
-    def reauthorize(
-        self,
-        *,
-        external_account_id: str,
-        credentials: StorageCredentials,
-    ) -> None:
-        if external_account_id != self.external_account_id:
-            raise StorageConnectionAccountMismatchError()
-
-        self.credentials = credentials
-        self.status = ConnectionStatus.ACTIVE

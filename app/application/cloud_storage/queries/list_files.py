@@ -3,16 +3,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
+from application.cloud_storage.dto import StorageFilesPage
 from application.cloud_storage.exceptions import (
     StorageAccessTokenExpiredError,
     StorageConnectionNotFoundError,
     StorageConnectionReauthRequiredError,
     StorageProviderUnavailableError,
 )
-from application.cloud_storage.interfaces.storage_files_reader import (
-    StorageFilesPage,
-    StorageFilesReader,
-)
+from application.cloud_storage.interfaces.storage_file_provider import StorageFileProvider
 from application.common.interfaces.cipher import Cipher
 from application.common.interfaces.uow import UnitOfWork
 from application.common.pagination import DEFAULT_PAGE_LIMIT
@@ -33,7 +31,7 @@ class ListStorageFilesQuery(BaseQuery[StorageFilesPage]):
 @dataclass(frozen=True, kw_only=True)
 class ListStorageFilesQueryHandler(QueryHandler[ListStorageFilesQuery, StorageFilesPage]):
     uow: UnitOfWork
-    readers: Mapping[ProviderType, StorageFilesReader]
+    file_providers: Mapping[ProviderType, StorageFileProvider]
     cipher: Cipher
 
     async def handle(self, query: ListStorageFilesQuery) -> StorageFilesPage:
@@ -52,11 +50,11 @@ class ListStorageFilesQueryHandler(QueryHandler[ListStorageFilesQuery, StorageFi
         if connection.access_token_expires_at <= datetime.now(UTC):
             raise StorageAccessTokenExpiredError()
 
-        reader = self.readers.get(connection.provider)
-        if reader is None:
+        provider = self.file_providers.get(connection.provider)
+        if provider is None:
             raise StorageProviderUnavailableError()
 
-        return await reader.list_children(
+        return await provider.list_children(
             connection_id=connection.id,
             access_token=self.cipher.decrypt(connection.encrypted_access_token),
             folder_ref=query.folder_ref,

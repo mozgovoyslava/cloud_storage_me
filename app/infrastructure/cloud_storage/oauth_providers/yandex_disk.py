@@ -1,10 +1,15 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from application.cloud_storage.exceptions import (
+    StorageProviderPermissionsDeniedError,
+    StorageProviderUnavailableError,
+)
 from application.cloud_storage.interfaces.storage_oauth_provider import (
     StorageAuthorizationResult,
 )
 from infrastructure.cloud_storage.interfaces.cloud_provider_client import CloudProviderClient
+from infrastructure.cloud_storage.provider_errors import oauth_provider_errors
 
 
 AUTHORIZATION_URL = "https://oauth.yandex.ru/authorize"
@@ -38,28 +43,30 @@ class YandexDiskProvider:
         code: str,
         code_verifier: str,
     ) -> StorageAuthorizationResult:
-        async with self.client.open_oauth(scope=self.disk_scope) as client:
-            token = await client.fetch_token(
-                TOKEN_URL,
-                grant_type="authorization_code",
-                code=code,
-                code_verifier=code_verifier,
-            )
+        with oauth_provider_errors():
+            async with self.client.open_oauth(scope=self.disk_scope) as client:
+                token = await client.fetch_token(
+                    TOKEN_URL,
+                    grant_type="authorization_code",
+                    code=code,
+                    code_verifier=code_verifier,
+                )
 
         granted_scope = token.get("scope")
         if granted_scope is not None and not set(self.disk_scope.split()).issubset(
             granted_scope.split(),
         ):
-            raise ValueError("Яндекс не предоставил запрошенный доступ к Диску")
+            raise StorageProviderPermissionsDeniedError()
 
         access_token = token["access_token"]
-        async with self.client.open_http(access_token=access_token) as client:
-            response = await client.get(USERINFO_URL, params={"format": "json"})
-            response.raise_for_status()
-            account_id = response.json().get("id")
+        with oauth_provider_errors():
+            async with self.client.open_http(access_token=access_token) as client:
+                response = await client.get(USERINFO_URL, params={"format": "json"})
+                response.raise_for_status()
+                account_id = response.json().get("id")
 
         if not isinstance(account_id, str) or not account_id.strip():
-            raise ValueError("Яндекс не вернул идентификатор аккаунта")
+            raise StorageProviderUnavailableError()
 
         return StorageAuthorizationResult(
             external_account_id=account_id,

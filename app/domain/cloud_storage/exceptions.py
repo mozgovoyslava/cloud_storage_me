@@ -9,10 +9,6 @@ class InvalidStorageCredentialsError(DomainError):
     title = "Некорректные данные авторизации облачного аккаунта"
 
 
-class StorageConnectionAccountMismatchError(DomainError):
-    title = "Для повторной авторизации выберите ранее подключённый аккаунт"
-
-
 class InvalidFileRefError(DomainError):
     title = "Адрес файла или папки должен быть непустой строкой"
 
